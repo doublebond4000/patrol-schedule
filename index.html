@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裂解工場巡邏表</title>
+<style>
+:root{
+  --bg:#f5f6f8; --card:#ffffff; --ink:#1c2230; --muted:#667085; --line:#dfe3ea; --head:#eef1f6;
+  --accent:#2f6fdf; --accent-ink:#ffffff; --now:#fff4cc; --now-line:#e8b923; --hit:#ffd9d2; --hit-ink:#9b2c1a;
+  --chg:#fff1b8; --sec:#e6ebf3; --err:#c0392b; --ok:#1f8a4c;
+  --A:#2f6fdf; --B:#1f9d6b; --C:#d9822b; --D:#8a4fd1;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --card:#1b2029; --ink:#e7eaf0; --muted:#98a2b3; --line:#2e3542; --head:#232a36;
+    --accent:#5b8ff0; --accent-ink:#0d1117; --now:#3a3216; --now-line:#c9a227; --hit:#5a2a22; --hit-ink:#ffc7bb;
+    --chg:#4a4114; --sec:#262e3b; --err:#ff7b6b; --ok:#52c787;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --card:#1b2029; --ink:#e7eaf0; --muted:#98a2b3; --line:#2e3542; --head:#232a36;
+  --accent:#5b8ff0; --accent-ink:#0d1117; --now:#3a3216; --now-line:#c9a227; --hit:#5a2a22; --hit-ink:#ffc7bb;
+  --chg:#4a4114; --sec:#262e3b; --err:#ff7b6b; --ok:#52c787;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:15px;line-height:1.5}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.bar h1{font-size:18px;margin:0 auto 0 0;white-space:nowrap}
+.bar h1 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
+.search{display:flex;align-items:center;gap:6px}
+input[type=text],input[type=password],select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.search input{width:130px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 12px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+nav.tabs{max-width:1280px;margin:0 auto;padding:0 16px;display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;padding:8px 12px;white-space:nowrap;background:none}
+nav.tabs button.on{border-bottom-color:var(--accent);font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:16px}
+.card h2{margin:0 0 2px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.meta{color:var(--muted);font-size:13px;margin-bottom:10px}
+.chip{display:inline-block;min-width:26px;text-align:center;border-radius:6px;padding:0 6px;color:#fff;font-weight:700;font-size:13px}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{border:1px solid var(--line);padding:6px 4px;text-align:center;vertical-align:middle}
+thead th{background:var(--head);font-weight:600;font-size:13px;position:sticky;top:0}
+th.rowh{background:var(--head);font-weight:500;font-size:12.5px;white-space:nowrap;position:sticky;left:0;z-index:1;min-width:104px}
+tr.sec th{background:var(--sec);text-align:left;padding-left:10px;font-weight:700;font-size:13px}
+td{font-size:14px;min-width:54px}
+td.now,th.now{background:var(--now)}
+thead th.now{box-shadow:inset 0 -3px 0 var(--now-line)}
+td.hit{background:var(--hit);color:var(--hit-ink);font-weight:700}
+td .t{display:block;font-size:11px;color:var(--muted);font-weight:400}
+td.empty{color:var(--muted)}
+table.ov{min-width:520px}
+.ov td{font-size:15px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.hint{color:var(--muted);font-size:13px}
+.list{width:100%;min-width:0}
+.list td,.list th{text-align:left;padding:6px 10px}
+.empty-state{color:var(--muted);padding:20px;text-align:center}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px}
+.modal.open{display:flex}
+.panel{background:var(--card);color:var(--ink);border-radius:14px;width:100%;max-width:1180px;padding:18px;border:1px solid var(--line)}
+.panel.narrow{max-width:560px}
+.panel h3{margin:0 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row label{min-width:96px;color:var(--muted);font-size:13px}
+.row input[type=text],.row input[type=password]{flex:1;min-width:180px}
+.status{font-size:14px;margin:8px 0;min-height:1.5em}
+.status.err{color:var(--err)} .status.ok{color:var(--ok)}
+.preview img{max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line)}
+.edit td{padding:2px}
+.edit input{width:100%;min-width:58px;border:1px solid transparent;background:transparent;text-align:center;padding:4px 2px;font:inherit;font-size:13px;color:var(--ink);border-radius:4px}
+.edit input:focus{border-color:var(--accent);outline:none;background:var(--card)}
+.edit td.chg{background:var(--chg)}
+.edit th.rowh input{text-align:left;font-size:12px;min-width:176px}
+.legend{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
+details{margin-top:8px} summary{cursor:pointer;color:var(--muted);font-size:13px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 1s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:640px){
+  .bar h1{width:100%}
+  .search{flex:1;min-width:0}
+  .search input{width:100%;min-width:0}
+  #btnUpload{padding:6px 10px}
+  main{padding:12px 16px}
+  table.ov{min-width:0;table-layout:fixed}
+  .ov thead th.rowh{width:27%}
+  .ov th.rowh{min-width:0;font-size:11px;padding:4px 2px}
+  .ov td{font-size:13px;min-width:0;padding:5px 2px}
+  .ov td .t{font-size:10px}
+}
+@media print{
+  header,.toolbar,.noprint{display:none!important}
+  body{background:#fff;color:#000}
+  .card{border:none;page-break-after:always}
+  .scroll{overflow:visible;border:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>裂解工場巡邏表<small id="lastUpd"></small></h1>
+    <div class="search"><input type="text" id="q" placeholder="找人（例：義林）" autocomplete="off"><button id="qClear" title="清除">✕</button></div>
+    <button class="primary" id="btnUpload">📷 上傳照片更新</button>
+    <button id="btnSettings" title="設定">⚙</button>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+</header>
+<main id="main"><div class="empty-state">載入中…</div></main>
+
+<!-- 上傳／編輯 -->
+<div class="modal" id="mEdit">
+  <div class="panel">
+    <h3><span id="editTitle">上傳照片更新班表</span><button id="editClose">✕ 關閉</button></h3>
+    <div id="stepPhoto">
+      <div class="row">
+        <label>照片</label>
+        <input type="file" id="file" accept="image/*">
+      </div>
+      <div class="row">
+        <label>班別</label>
+        <select id="clsPick"><option value="auto">自動判斷（看照片標題）</option><option>A</option><option>B</option><option>C</option><option>D</option></select>
+        <button class="primary" id="btnRecog" disabled>開始辨識</button>
+      </div>
+      <div class="preview" id="preview"></div>
+    </div>
+    <div class="status" id="editStatus"></div>
+    <div id="editor"></div>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="modal" id="mSet">
+  <div class="panel narrow">
+    <h3>設定<button id="setClose">✕ 關閉</button></h3>
+    <p class="hint">這些金鑰只存在<b>這台裝置的瀏覽器</b>裡，不會上傳到 GitHub。只有負責更新班表的人需要設定；一般查看不用。</p>
+    <div class="row"><label>Claude API 金鑰</label><input type="password" id="sKey" placeholder="sk-ant-…" autocomplete="off"></div>
+    <div class="hint">用來辨識照片。到 platform.claude.com 申請（需儲值，辨識一張約台幣幾元）。</div>
+    <div class="row"><label>GitHub 權杖</label><input type="password" id="sTok" placeholder="github_pat_…" autocomplete="off"></div>
+    <div class="hint">用來把新班表存回網站。到 GitHub → Settings → Developer settings → Fine-grained tokens 建立，Repository 只選本網站的 repo，權限 Contents 設 Read and write。</div>
+    <div class="row"><label>GitHub 帳號</label><input type="text" id="sOwner" placeholder="自動偵測"></div>
+    <div class="row"><label>Repo 名稱</label><input type="text" id="sRepo" placeholder="自動偵測"></div>
+    <div class="row"><label>外觀</label><select id="sTheme"><option value="">跟隨系統</option><option value="light">淺色</option><option value="dark">深色</option></select></div>
+    <div class="row"><button class="primary" id="setSave">儲存</button><span class="status" id="setStatus"></span></div>
+  </div>
+</div>
+
+<script type="module">
+const SDK_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.9.0/+esm";
+const MODEL = "claude-opus-5-5";
+const CLASSES = ["A","B","C","D"];
+const MONTHS = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"];
+// 統一格式：每班都用同一組列，沒有的資料就空白
+const ROWS = [
+  {sec:"二班／三班", key:"d1", def:"08:15~10:15 / 16:15~18:15"},
+  {key:"d2", def:"10:15~12:15 / 18:15~20:15"},
+  {key:"d3", def:"12:15~14:15 / 20:15~22:15"},
+  {key:"d4", def:"14:15~16:15 / 22:15~23:15"},
+  {key:"voc1", label:"1st 中班 VOC"},
+  {key:"voc2", label:"2nd 中班 VOC"},
+  {key:"dbk", label:"巡邏候補"},
+  {sec:"一班", key:"n1", def:"23:15~01:15"},
+  {key:"n2", def:"01:15~03:15"},
+  {key:"nbk1", label:"巡邏候補（前半夜）"},
+  {key:"n3", def:"03:15~05:15"},
+  {key:"n4", def:"05:15~08:15"},
+  {key:"nbk2", label:"巡邏候補（後半夜）"},
+];
+const ROWKEYS = ROWS.map(r=>r.key);
+const SECNAME = {}; { let s=""; for(const r of ROWS){ if(r.sec) s=r.sec; SECNAME[r.key]=s; } }
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+  get(k){ try{ return localStorage.getItem(k) || ""; }catch{ return ""; } },
+  set(k,v){ try{ v ? localStorage.setItem(k,v) : localStorage.removeItem(k); }catch{} }
+};
+const nowMonth = new Date().getMonth();
+let DATA = null;
+let tab = store.get("tab") || "overview";
+let ovMonth = nowMonth;
+let query = "";
+
+/* ---------- 資料 ---------- */
+function blankClass(){ return {title:"", period:"", updatedAt:"", rows:{}}; }
+function normClass(c){
+  c = c || blankClass();
+  const rows = {};
+  for(const k of ROWKEYS){
+    const r = (c.rows||{})[k] || {};
+    const m = Array.from({length:12}, (_,i)=> String((r.m||[])[i] ?? "").trim());
+    rows[k] = {time: String(r.time||"").trim(), m};
+  }
+  return {title:c.title||"", period:c.period||"", updatedAt:c.updatedAt||"", rows};
+}
+function normData(d){
+  d = d || {};
+  const out = {version:1, updatedAt:d.updatedAt||"", classes:{}};
+  for(const c of CLASSES) out.classes[c] = normClass((d.classes||{})[c]);
+  return out;
+}
+async function loadData(){
+  try{
+    const r = await fetch("data/schedule.json?t="+Date.now(), {cache:"no-store"});
+    if(!r.ok) throw new Error(r.status);
+    DATA = normData(await r.json());
+  }catch(e){
+    DATA = normData({});
+    $("#main").innerHTML = `<div class="card empty-state">讀不到 data/schedule.json（${esc(e.message)}）。請用網址開啟網站，不要直接雙擊檔案。</div>`;
+    return false;
+  }
+  return true;
+}
+function timeOf(cls,key){
+  const row = ROWS.find(r=>r.key===key);
+  return DATA.classes[cls].rows[key].time || row.def || "";
+}
+function rowHead(cls,key){
+  const row = ROWS.find(r=>r.key===key);
+  if(row.label) return esc(row.label);
+  return esc(timeOf(cls,key)).replace(" / ","<br>");
+}
+function matches(cell){
+  if(!query || !cell) return false;
+  return cell.split(/[、,，\s]+/).some(n => n && n.includes(query));
+}
+
+/* ---------- 畫面 ---------- */
+function renderTabs(){
+  const items = [["overview","本月總覽"], ...CLASSES.map(c=>[c, c+"班"]), ["all","四班全部"], ["person","查名字"]];
+  $("#tabs").innerHTML = items.map(([k,t])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${t}</button>`).join("");
+  $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; store.set("tab",tab); render(); });
+}
+function classCard(cls){
+  const c = DATA.classes[cls];
+  let h = `<div class="card"><h2><span class="chip" style="background:var(--${cls})">${cls}</span>${esc(c.title || cls+"班巡邏表")}</h2>
+    <div class="meta">${c.period?"期間："+esc(c.period)+"　":""}${c.updatedAt?"更新：" + esc(c.updatedAt):"尚無資料"}</div>
+    <div class="toolbar noprint"><button data-edit="${cls}">✎ 直接修改這班</button><button data-up="${cls}">📷 用照片更新這班</button></div>
+    <div class="scroll"><table><thead><tr><th class="rowh">時段</th>${MONTHS.map((m,i)=>`<th class="${i===nowMonth?"now":""}">${m}</th>`).join("")}</tr></thead><tbody>`;
+  for(const row of ROWS){
+    if(row.sec) h += `<tr class="sec"><th colspan="13">${row.sec}</th></tr>`;
+    const r = c.rows[row.key];
+    h += `<tr><th class="rowh">${rowHead(cls,row.key)}</th>` + r.m.map((v,i)=>{
+      const cl = [i===nowMonth?"now":"", matches(v)?"hit":"", v?"":"empty"].join(" ");
+      return `<td class="${cl}">${esc(v)}</td>`;
+    }).join("") + `</tr>`;
+  }
+  return h + `</tbody></table></div></div>`;
+}
+function overviewCard(){
+  let h = `<div class="card"><h2>${MONTHS[ovMonth]}　四班總覽</h2>
+    <div class="meta">切換月份看當月 A／B／C／D 班誰巡邏。時間與預設不同時，名字下方會標出該班的時間。</div>
+    <div class="toolbar noprint"><button id="pm">◀</button><select id="ms">${MONTHS.map((m,i)=>`<option value="${i}" ${i===ovMonth?"selected":""}>${m}${i===nowMonth?"（本月）":""}</option>`).join("")}</select><button id="nm">▶</button></div>
+    <div class="scroll"><table class="ov"><thead><tr><th class="rowh">時段</th>${CLASSES.map(c=>`<th><span class="chip" style="background:var(--${c})">${c}</span></th>`).join("")}</tr></thead><tbody>`;
+  for(const row of ROWS){
+    if(row.sec) h += `<tr class="sec"><th colspan="5">${row.sec}</th></tr>`;
+    const head = row.label ? esc(row.label) : esc(row.def).replace(" / ","<br>");
+    h += `<tr><th class="rowh">${head}</th>` + CLASSES.map(c=>{
+      const r = DATA.classes[c].rows[row.key], v = r.m[ovMonth];
+      const diff = !row.label && r.time && r.time !== row.def && v ? `<span class="t">${esc(r.time)}</span>` : "";
+      return `<td class="${matches(v)?"hit":""} ${v?"":"empty"}">${esc(v)}${diff}</td>`;
+    }).join("") + `</tr>`;
+  }
+  return h + `</tbody></table></div></div>`;
+}
+function personCard(){
+  if(!query) return `<div class="card"><h2>查名字</h2><div class="empty-state">在上方「找人」輸入名字（全名或部分都可以），這裡會列出他一整年的巡邏時段。</div></div>`;
+  const hits = [];
+  for(const c of CLASSES) for(const row of ROWS){
+    const r = DATA.classes[c].rows[row.key];
+    r.m.forEach((v,i)=>{ if(matches(v)) hits.push({c,i,row,v}); });
+  }
+  hits.sort((a,b)=> a.i-b.i || a.c.localeCompare(b.c) || ROWKEYS.indexOf(a.row.key)-ROWKEYS.indexOf(b.row.key));
+  let h = `<div class="card"><h2>「${esc(query)}」的巡邏時段</h2><div class="meta">共 ${hits.length} 筆</div>`;
+  if(!hits.length) return h + `<div class="empty-state">找不到。</div></div>`;
+  h += `<div class="scroll"><table class="list"><thead><tr><th>月份</th><th>班別</th><th>時段</th><th>名字</th></tr></thead><tbody>`;
+  for(const x of hits){
+    const what = SECNAME[x.row.key] + "　" + (x.row.label || timeOf(x.c,x.row.key));
+    h += `<tr><td class="${x.i===nowMonth?"now":""}">${MONTHS[x.i]}${x.i===nowMonth?"（本月）":""}</td><td><span class="chip" style="background:var(--${x.c})">${x.c}</span></td><td>${esc(what)}</td><td>${esc(x.v)}</td></tr>`;
+  }
+  return h + `</tbody></table></div></div>`;
+}
+function render(){
+  if(!DATA) return;
+  renderTabs();
+  $("#lastUpd").textContent = DATA.updatedAt ? "更新 "+DATA.updatedAt : "";
+  let h = "";
+  if(tab==="overview") h = overviewCard();
+  else if(tab==="all") h = CLASSES.map(classCard).join("");
+  else if(tab==="person") h = personCard();
+  else h = classCard(tab);
+  $("#main").innerHTML = h;
+  const ms = $("#ms");
+  if(ms){
+    ms.onchange = ()=>{ ovMonth=+ms.value; render(); };
+    $("#pm").onclick = ()=>{ ovMonth=(ovMonth+11)%12; render(); };
+    $("#nm").onclick = ()=>{ ovMonth=(ovMonth+1)%12; render(); };
+  }
+  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEditor(b.dataset.edit, null));
+  document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>openUpload(b.dataset.up));
+}
+
+/* ---------- 搜尋 ---------- */
+$("#q").oninput = e => { query = e.target.value.trim(); render(); };
+$("#qClear").onclick = () => { $("#q").value=""; query=""; render(); };
+
+/* ---------- 設定 ---------- */
+function detectRepo(){
+  const owner = store.get("gh_owner") || (location.hostname.endsWith(".github.io") ? location.hostname.split(".")[0] : "");
+  const repo = store.get("gh_repo") || (location.hostname.endsWith(".github.io") ? (location.pathname.split("/").filter(Boolean)[0] || location.hostname) : "");
+  return {owner, repo};
+}
+function applyTheme(){ const t = store.get("theme"); if(t) document.documentElement.dataset.theme=t; else delete document.documentElement.dataset.theme; }
+applyTheme();
+$("#btnSettings").onclick = ()=>{
+  const {owner,repo} = detectRepo();
+  $("#sKey").value = store.get("anthropic_key");
+  $("#sTok").value = store.get("gh_token");
+  $("#sOwner").value = store.get("gh_owner"); $("#sOwner").placeholder = owner ? "自動偵測："+owner : "例如 doublebond4000";
+  $("#sRepo").value = store.get("gh_repo"); $("#sRepo").placeholder = repo ? "自動偵測："+repo : "例如 patrol-schedule";
+  $("#sTheme").value = store.get("theme");
+  $("#setStatus").textContent = "";
+  $("#mSet").classList.add("open");
+};
+$("#setClose").onclick = ()=> $("#mSet").classList.remove("open");
+$("#setSave").onclick = ()=>{
+  store.set("anthropic_key", $("#sKey").value.trim());
+  store.set("gh_token", $("#sTok").value.trim());
+  store.set("gh_owner", $("#sOwner").value.trim());
+  store.set("gh_repo", $("#sRepo").value.trim());
+  store.set("theme", $("#sTheme").value);
+  applyTheme();
+  $("#setStatus").className="status ok"; $("#setStatus").textContent="已儲存";
+};
+
+/* ---------- 上傳與辨識 ---------- */
+let photo = null; // {b64, url}
+function status(msg, kind=""){ const s=$("#editStatus"); s.className="status "+kind; s.innerHTML=msg; }
+function openUpload(cls){
+  photo = null; $("#file").value=""; $("#preview").innerHTML=""; $("#editor").innerHTML="";
+  $("#clsPick").value = cls || "auto"; $("#btnRecog").disabled = true;
+  $("#stepPhoto").style.display=""; $("#editTitle").textContent="上傳照片更新班表";
+  status(store.get("anthropic_key") ? "選一張班表照片（可直接用手機拍）。" : "⚠ 尚未設定 Claude API 金鑰，請先按右上角 ⚙ 設定。", store.get("anthropic_key")?"":"err");
+  $("#mEdit").classList.add("open");
+}
+$("#btnUpload").onclick = ()=> openUpload(null);
+$("#editClose").onclick = ()=> $("#mEdit").classList.remove("open");
+
+async function shrink(file, maxSide=2400){
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((ok,bad)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>bad(new Error("無法讀取這張圖片")); i.src=url; });
+  const k = Math.min(1, maxSide/Math.max(img.naturalWidth, img.naturalHeight));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(img.naturalWidth*k); cv.height = Math.round(img.naturalHeight*k);
+  cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+  const dataUrl = cv.toDataURL("image/jpeg", 0.9);
+  return {b64: dataUrl.split(",")[1], url: dataUrl};
+}
+$("#file").onchange = async e=>{
+  const f = e.target.files[0]; if(!f) return;
+  try{
+    photo = await shrink(f);
+    $("#preview").innerHTML = `<img src="${photo.url}" alt="班表照片預覽">`;
+    $("#btnRecog").disabled = false;
+    status("照片已就緒，按「開始辨識」。");
+  }catch(err){ status(esc(err.message),"err"); }
+};
+
+const SCHEMA = {
+  type:"object", additionalProperties:false,
+  required:["className","title","period","rows","notes"],
+  properties:{
+    className:{type:"string", enum:["A","B","C","D","unknown"]},
+    title:{type:"string"},
+    period:{type:"string"},
+    rows:{type:"array", items:{type:"object", additionalProperties:false, required:["key","time","months"],
+      properties:{ key:{type:"string", enum:ROWKEYS}, time:{type:"string"}, months:{type:"array", items:{type:"string"}} }}},
+    notes:{type:"string"}
+  }
+};
+function knownNames(){
+  const s = new Set();
+  for(const c of CLASSES) for(const k of ROWKEYS) for(const v of DATA.classes[c].rows[k].m) v.split(/[、,，\s]+/).forEach(n=>n&&s.add(n));
+  return [...s].join("、");
+}
+function systemPrompt(){
+  return `你負責把「裂解工場巡邏表」的照片轉成結構化資料。照片是 A、B、C、D 其中一班的年度巡邏表，欄是 1～12 月，列是巡邏時段。
+
+把表格每一列對應到以下固定的 key（統一格式）：
+二班／三班區塊（白天＋傍晚，每格兩段時間）：
+- d1：第 1 段，通常 08:15~10:15 / 16:15~18:15
+- d2：第 2 段，通常 10:15~12:15 / 18:15~20:15
+- d3：第 3 段，通常 12:15~14:15 / 20:15~22:15
+- d4：第 4 段，通常 14:15~16:15 / 22:15~23:15
+- voc1：「1st 中班 VOC」列
+- voc2：「2nd 中班 VOC」列
+- dbk：二班／三班區塊裡的「巡邏候補」列（可能寫「巡邏候補 1、2」）
+一班區塊（夜間）：
+- n1：第 1 段，例如 23:15~01:15 或 23:15~01:30
+- n2：第 2 段，例如 01:15~03:15 或 01:30~03:30
+- nbk1：一班第 2 段之後、第 3 段之前的「巡邏候補」列
+- n3：第 3 段，例如 03:15~05:15 或 03:30~05:30
+- n4：第 4 段，例如 05:15~08:15 或 05:30~08:15
+- nbk2：一班區塊最後的「巡邏候補」列
+
+規則：
+1. 只輸出照片裡真的有的列；沒有的列不要輸出。
+2. months 一定是 12 個字串，依序 1 月到 12 月。該格空白、或整個月份沒有資料就填空字串 ""。
+3. 手寫修改優先：印刷名字被劃掉、旁邊或下方寫了新名字，就用新名字；手寫直接寫在格子裡的也採用。被劃掉的名字不要輸出。
+4. 一格有兩個名字時用「、」連接，例如「品閎、桓瑋」。
+5. time：時段列填照片上的時間，格式 HH:MM~HH:MM；兩段時間用「 / 」隔開，例如「08:15~10:15 / 16:15~18:15」。若照片時間明顯是筆誤（例如 03:15~15:15 夾在 01:15~03:15 與 05:15~08:15 之間），修正成合理時間並在 notes 說明。VOC 與候補列的 time 填空字串。
+6. 名字照照片上的繁體字寫，不要自己改成簡稱或全名。手寫字難辨認時，可參考目前資料裡出現過的人名：${knownNames()}。但照片上明顯是新名字時，照照片。
+7. className 依標題判斷（例如「B班巡邏表」→ B）；看不出來填 unknown。title 填表格標題原文，period 填標題裡的年份或期間（例如 2026、2026/10~2027/02）。
+8. notes 用一兩句繁體中文說明不確定的格子（哪一列哪個月、可能是哪些字）；都確定就填空字串。`;
+}
+async function recognize(){
+  const key = store.get("anthropic_key");
+  if(!key){ status("⚠ 尚未設定 Claude API 金鑰，請先按右上角 ⚙ 設定。","err"); return; }
+  if(!photo) return;
+  $("#btnRecog").disabled = true;
+  status(`<span class="spin"></span>辨識中，約需 30 秒到 2 分鐘，請不要關閉頁面…`);
+  try{
+    const {default: Anthropic} = await import(SDK_URL);
+    const client = new Anthropic({apiKey:key, dangerouslyAllowBrowser:true});
+    const res = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: {effort:"high", format:{type:"json_schema", schema:SCHEMA}},
+      system: systemPrompt(),
+      messages: [{role:"user", content:[
+        {type:"image", source:{type:"base64", media_type:"image/jpeg", data:photo.b64}},
+        {type:"text", text:"請辨識這張巡邏表，依規則輸出。"}
+      ]}]
+    });
+    if(res.stop_reason === "refusal") throw new Error("模型拒絕處理這張照片，請換一張再試。");
+    if(res.stop_reason === "max_tokens") throw new Error("輸出被截斷，請再試一次。");
+    const txt = res.content.filter(b=>b.type==="text").map(b=>b.text).join("");
+    const out = JSON.parse(txt);
+    let cls = $("#clsPick").value;
+    if(cls==="auto") cls = out.className;
+    if(!CLASSES.includes(cls)){
+      status("看不出這是哪一班，請在「班別」選好後再按一次「開始辨識」。","err");
+      $("#clsPick").value="A"; $("#btnRecog").disabled=false; return;
+    }
+    const rows = {};
+    for(const r of out.rows||[]) rows[r.key] = {time:r.time, m:r.months};
+    const draft = normClass({title:out.title, period:out.period, rows});
+    openEditor(cls, draft, out.notes);
+  }catch(err){
+    let msg = err?.message || String(err);
+    if(err?.status === 401) msg = "Claude API 金鑰無效，請到 ⚙ 設定重新貼上。";
+    else if(err?.status === 429) msg = "請求太頻繁或額度不足，稍後再試。";
+    else if(err?.status === 400 && /credit|balance/i.test(msg)) msg = "Claude API 帳戶餘額不足，請先儲值。";
+    status("辨識失敗：" + esc(msg), "err");
+    $("#btnRecog").disabled = false;
+  }
+}
+$("#btnRecog").onclick = recognize;
+
+/* ---------- 編輯與發布 ---------- */
+let editCls = null;
+function openEditor(cls, draft, notes){
+  editCls = cls;
+  const cur = DATA.classes[cls];
+  const fromPhoto = !!draft;
+  draft = draft || JSON.parse(JSON.stringify(cur));
+  if(fromPhoto){ if(!draft.title) draft.title = cur.title; if(!draft.period) draft.period = cur.period; }
+  $("#mEdit").classList.add("open");
+  $("#stepPhoto").style.display = fromPhoto ? "" : "none";
+  $("#editTitle").textContent = (fromPhoto ? "確認辨識結果：" : "修改：") + cls + "班";
+  let h = `<div class="row"><label>班別</label><span class="chip" style="background:var(--${cls})">${cls}</span></div>
+    <div class="row"><label>標題</label><input type="text" id="eTitle" value="${esc(draft.title)}"></div>
+    <div class="row"><label>期間</label><input type="text" id="ePeriod" value="${esc(draft.period)}"></div>
+    ${notes ? `<p class="hint">🔎 辨識備註：${esc(notes)}</p>` : ""}
+    <p class="hint"><span class="legend" style="background:var(--chg)"></span>黃底＝和目前網站上不同的格子，請對照照片確認。每格都可以直接點進去改；空白就是沒有資料。</p>
+    <div class="scroll"><table class="edit"><thead><tr><th class="rowh">時段</th>${MONTHS.map(m=>`<th>${m}</th>`).join("")}</tr></thead><tbody>`;
+  for(const row of ROWS){
+    if(row.sec) h += `<tr class="sec"><th colspan="13">${row.sec}</th></tr>`;
+    const r = draft.rows[row.key], c0 = cur.rows[row.key];
+    const head = row.label ? `<span style="padding:0 6px">${esc(row.label)}</span>`
+      : `<input type="text" data-k="${row.key}" data-time="1" value="${esc(r.time || row.def)}">`;
+    h += `<tr><th class="rowh">${head}</th>` + r.m.map((v,i)=>
+      `<td class="${v!==c0.m[i]?"chg":""}"><input type="text" data-k="${row.key}" data-i="${i}" value="${esc(v)}"></td>`).join("") + `</tr>`;
+  }
+  h += `</tbody></table></div>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="btnPublish">✔ 發布到網站</button>
+      <button id="btnDl">下載 JSON 備份</button>
+    </div>`;
+  $("#editor").innerHTML = h;
+  $("#editor").querySelectorAll("input[data-i]").forEach(inp=>inp.oninput=()=>{
+    const v = inp.value.trim(), old = cur.rows[inp.dataset.k].m[+inp.dataset.i];
+    inp.parentElement.classList.toggle("chg", v!==old);
+  });
+  $("#btnPublish").onclick = publish;
+  $("#btnDl").onclick = ()=>{
+    const all = JSON.parse(JSON.stringify(DATA)); all.classes[cls] = collect(); all.updatedAt = today();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(all,null,1)],{type:"application/json"}));
+    a.download = "schedule.json"; a.click();
+  };
+  status(fromPhoto ? "辨識完成，請對照照片檢查後按「發布到網站」。" : "修改後按「發布到網站」。", "ok");
+}
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function collect(){
+  const c = {title:$("#eTitle").value.trim(), period:$("#ePeriod").value.trim(), updatedAt:today(), rows:{}};
+  for(const row of ROWS) c.rows[row.key] = {time:"", m:Array(12).fill("")};
+  $("#editor").querySelectorAll("input[data-k]").forEach(inp=>{
+    const r = c.rows[inp.dataset.k];
+    if(inp.dataset.time) r.time = inp.value.trim();
+    else r.m[+inp.dataset.i] = inp.value.trim();
+  });
+  return normClass(c);
+}
+function b64utf8(str){ const bytes=new TextEncoder().encode(str); let s=""; for(let i=0;i<bytes.length;i+=0x8000) s+=String.fromCharCode(...bytes.subarray(i,i+0x8000)); return btoa(s); }
+function utf8b64(b64){ const bin=atob(b64.replace(/\n/g,"")); return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))); }
+async function publish(){
+  const tok = store.get("gh_token"); const {owner,repo} = detectRepo();
+  const cls = editCls, newCls = collect();
+  if(!tok || !owner || !repo){ status("⚠ 尚未設定 GitHub 權杖或 repo，請先按 ⚙ 設定（也可以先「下載 JSON 備份」）。","err"); return; }
+  $("#btnPublish").disabled = true;
+  status(`<span class="spin"></span>發布中…`);
+  const api = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/data/schedule.json`;
+  const headers = {Authorization:"Bearer "+tok, Accept:"application/vnd.github+json"};
+  try{
+    // 先抓最新版，只換掉這一班，避免蓋掉別人剛更新的其他班
+    const g = await fetch(api+"?t="+Date.now(), {headers, cache:"no-store"});
+    if(!g.ok) throw new Error(g.status===401?"GitHub 權杖無效":g.status===404?"找不到 repo 或檔案，請檢查設定":"讀取失敗 "+g.status);
+    const gj = await g.json();
+    const latest = normData(JSON.parse(utf8b64(gj.content)));
+    latest.classes[cls] = newCls; latest.updatedAt = today();
+    const p = await fetch(api, {method:"PUT", headers, body:JSON.stringify({
+      message:`更新 ${cls}班巡邏表 ${today()}`, content:b64utf8(JSON.stringify(latest,null,1)+"\n"), sha:gj.sha })});
+    if(!p.ok){ const t = await p.text(); throw new Error(p.status===403?"權杖沒有寫入權限（Contents 要設 Read and write）":"寫入失敗 "+p.status+" "+t.slice(0,120)); }
+    DATA = latest; render();
+    status("✔ 已發布！網站約 1 分鐘後更新，其他人重新整理就會看到。","ok");
+    setTimeout(()=>$("#mEdit").classList.remove("open"), 1800);
+  }catch(err){
+    status("發布失敗："+esc(err.message),"err");
+  }finally{ const b=$("#btnPublish"); if(b) b.disabled=false; }
+}
+
+/* ---------- 啟動 ---------- */
+if(await loadData()) render();
+</script>
+</body>
+</html>

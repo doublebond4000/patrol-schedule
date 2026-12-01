@@ -144,9 +144,9 @@ async function loadData(){
     return false;
   }
 }
+// 時間一律用統一時段（每班都是 15 分交界），不用各班照片上的寫法
 function timeOf(cls,key){
-  const row = ROWS.find(r=>r.key===key);
-  return DATA.classes[cls].rows[key].time || row.def || "";
+  return ROWS.find(r=>r.key===key).def || "";
 }
 function rowHead(cls,key){
   const row = ROWS.find(r=>r.key===key);

@@ -166,8 +166,10 @@ function renderTabs(){
 }
 function classCard(cls){
   const c = DATA.classes[cls];
-  let h = `<div class="card"><h2><span class="chip" style="background:var(--${cls})">${cls}</span>${esc(c.title || cls+"班巡邏表")}</h2>
-    <div class="meta">${c.period?"期間："+esc(c.period)+"　":""}${c.updatedAt?"更新：" + esc(c.updatedAt):"尚無資料"}</div>
+  // 標題統一格式：「期間 裂解工場 X班巡邏表」
+  const title = `${c.period ? c.period+" " : ""}裂解工場 ${cls}班巡邏表`;
+  let h = `<div class="card"><h2><span class="chip" style="background:var(--${cls})">${cls}</span>${esc(title)}</h2>
+    <div class="meta">${c.updatedAt?"更新：" + esc(c.updatedAt):"尚無資料"}</div>
     <div class="scroll"><table><thead><tr><th class="rowh">時段</th>${MONTHS.map((m,i)=>`<th class="${i===nowMonth?"now":""}">${m}</th>`).join("")}</tr></thead><tbody>`;
   for(const row of ROWS){
     if(row.sec) h += `<tr class="sec"><th colspan="13">${row.sec}</th></tr>`;
@@ -181,16 +183,15 @@ function classCard(cls){
 }
 function overviewCard(){
   let h = `<div class="card"><h2>${MONTHS[ovMonth]}　四班總覽</h2>
-    <div class="meta">切換月份看當月 A／B／C／D 班誰巡邏。時間與預設不同時，名字下方會標出該班的時間。</div>
+    <div class="meta">切換月份看當月 A／B／C／D 班誰巡邏。</div>
     <div class="toolbar"><button id="pm">◀</button><select id="ms">${MONTHS.map((m,i)=>`<option value="${i}" ${i===ovMonth?"selected":""}>${m}${i===nowMonth?"（本月）":""}</option>`).join("")}</select><button id="nm">▶</button></div>
     <div class="scroll"><table class="ov"><thead><tr><th class="rowh">時段</th>${CLASSES.map(c=>`<th><span class="chip" style="background:var(--${c})">${c}</span></th>`).join("")}</tr></thead><tbody>`;
   for(const row of ROWS){
     if(row.sec) h += `<tr class="sec"><th colspan="5">${row.sec}</th></tr>`;
     const head = row.label ? esc(row.label) : esc(row.def).replace(" / ","<br>");
     h += `<tr><th class="rowh">${head}</th>` + CLASSES.map(c=>{
-      const r = DATA.classes[c].rows[row.key], v = r.m[ovMonth];
-      const diff = !row.label && r.time && r.time !== row.def && v ? `<span class="t">${esc(r.time)}</span>` : "";
-      return `<td class="${matches(v)?"hit":""}">${esc(v)}${diff}</td>`;
+      const v = DATA.classes[c].rows[row.key].m[ovMonth];
+      return `<td class="${matches(v)?"hit":""}">${esc(v)}</td>`;
     }).join("") + `</tr>`;
   }
   return h + `</tbody></table></div></div>`;

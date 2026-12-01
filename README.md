@@ -7,8 +7,6 @@
 - **本月總覽**：選一個月份，看四班當月誰巡邏
 - **各班班表**：1～12 月完整表格，本月那一欄會標黃
 - **找人**：輸入名字（全名或部分），會把他的格子標紅；「查名字」分頁列出他一整年的時段
-- **上傳照片更新**：拍新的班表照片上傳，AI 自動辨識成統一格式，確認後發布
-- **直接修改**：辨識有錯，或只改一兩格，可以直接在網頁上改
 
 ## 統一格式
 
@@ -23,13 +21,6 @@
 
 資料存在 `data/schedule.json`。
 
-## 更新班表（只有負責更新的人需要設定一次）
+## 更新方式
 
-1. 網頁右上角 ⚙ 設定：
-   - **Claude API 金鑰**：到 platform.claude.com 申請，用來辨識照片
-   - **GitHub 權杖**：GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens → 建立，Repository access 只選這個 repo，Permissions 的 **Contents** 設 **Read and write**
-2. 按「📷 上傳照片更新」→ 選照片 → 開始辨識
-3. 對照照片檢查（黃底＝和網站上不同的格子），有錯直接點格子改
-4. 按「發布到網站」，約 1 分鐘後網站更新
-
-金鑰只存在你自己瀏覽器的 localStorage，不會上傳到 GitHub。
+把新的班表照片放進本機的巡邏表資料夾，由維護者讀照片更新 `data/schedule.json` 後推上 GitHub，網站約 1 分鐘後更新。

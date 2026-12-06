@@ -71,6 +71,20 @@ table.work{min-width:680px;table-layout:fixed}
 .note{color:var(--muted);font-size:13px;margin:6px 2px 0}
 .nodata{color:var(--muted);font-size:13px;padding:6px 2px}
 .list td{vertical-align:top}
+.tm,.tag{display:inline-block;border-radius:6px;padding:1px 8px;margin:2px 4px 2px 0;font-size:13.5px;white-space:nowrap}
+.tm{background:var(--sec);font-variant-numeric:tabular-nums}
+.tag{border:1px solid var(--line);color:var(--muted)}
+.none{color:var(--muted)}
+.pm{padding:8px 0;border-top:1px solid var(--line)}
+.pm:first-of-type{border-top:none}
+.pm-name{font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.pm-row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:3px 0}
+.pm-row b{font-weight:500;color:var(--muted);font-size:13px;min-width:118px}
+table.yr{min-width:0}
+.yr th,.yr td{text-align:left;padding:6px 10px}
+.yr tbody th{background:var(--head);font-weight:600;white-space:nowrap;width:1%}
+.yr tbody th small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.yr tr.cur th,.yr tr.cur td{background:var(--now)}
 .list tbody th{width:1%;white-space:nowrap;text-align:left;background:var(--head);font-weight:600;font-size:13px;vertical-align:top;padding:6px 10px}
 @media (max-width:640px){
   .bar h1{width:100%}
@@ -265,20 +279,65 @@ function personCard(){
   if(!w) w = `<div class="card"><h2>「${esc(query)}」的工作分配</h2><div class="empty-state">沒有工作分配資料。</div></div>`;
   return w + personPatrol();
 }
-function personPatrol(){
-  const hits = [];
+// 把某人的巡邏整理成「每月：白天幾段、夜間幾段」
+const SHORT = {voc1:"1st 中班 VOC", voc2:"2nd 中班 VOC", dbk:"巡邏候補", nbk1:"候補（前半夜）", nbk2:"候補（後半夜）"};
+function patrolPeople(){
+  const map = new Map();
   for(const c of CLASSES) for(const row of ROWS){
-    DATA.classes[c].rows[row.key].m.forEach((v,i)=>{ if(matches(v)) hits.push({c,i,row,v}); });
+    DATA.classes[c].rows[row.key].m.forEach((v,i)=>{
+      for(const t of v.split(/[、,，\s]+/)){
+        if(!t || !(nameHit(t) || nameHit(fullName(c,t)))) continue;
+        const k = c+"|"+t;
+        if(!map.has(k)) map.set(k, {c, name:fullName(c,t), months:Array.from({length:12},()=>[])});
+        map.get(k).months[i].push(row.key);
+      }
+    });
   }
-  hits.sort((a,b)=> a.i-b.i || a.c.localeCompare(b.c) || ROWKEYS.indexOf(a.row.key)-ROWKEYS.indexOf(b.row.key));
-  let h = `<div class="card"><h2>「${esc(query)}」的巡邏時段</h2><div class="meta">共 ${hits.length} 筆</div>`;
-  if(!hits.length) return h + `<div class="empty-state">找不到。</div></div>`;
-  h += `<div class="scroll"><table class="list"><thead><tr><th>月份</th><th>班別</th><th>時段</th><th>名字</th></tr></thead><tbody>`;
-  for(const x of hits){
-    const what = SECNAME[x.row.key] + "　" + (x.row.label || timeOf(x.c,x.row.key));
-    h += `<tr><td class="${x.i===nowMonth?"now":""}">${MONTHS[x.i]}${x.i===nowMonth?"（本月）":""}</td><td><span class="chip" style="background:var(--${x.c})">${x.c}</span></td><td>${esc(what)}</td><td>${esc(x.v)}</td></tr>`;
+  return [...map.values()];
+}
+// C、D 班巡邏表只寫名字，用工作分配裡的全名顯示
+function fullName(c, n){
+  for(const area of AREAS){
+    const a = ((WORK.classes||{})[c] || {})[area];
+    const p = a && a.people && a.people.find(x => x.name === n || (n.length >= 2 && x.name.endsWith(n)));
+    if(p) return p.name;
   }
-  return h + `</tbody></table></div></div>`;
+  return n;
+}
+function slot(key){
+  const r = ROWS.find(x=>x.key===key);
+  if(SHORT[key]) return `<span class="tag">${esc(SHORT[key])}</span>`;
+  return r.def.split(" / ").map(t=>`<span class="tm">${esc(t)}</span>`).join("");
+}
+function slotsOf(keys, sec){
+  const ks = keys.filter(k=>SECNAME[k]===sec);
+  return ks.length ? ks.map(slot).join("") : `<span class="none">—</span>`;
+}
+function personPatrol(){
+  const people = patrolPeople();
+  if(!people.length) return `<div class="card"><h2>「${esc(query)}」的巡邏</h2><div class="empty-state">巡邏表裡找不到這個名字。</div></div>`;
+  // 1. 本月
+  let h = `<div class="card"><h2>本月巡邏　<span class="meta" style="margin:0">${MONTHS[nowMonth]}</span></h2>`;
+  for(const p of people){
+    const ks = p.months[nowMonth];
+    h += `<div class="pm"><div class="pm-name"><span class="chip" style="background:var(--${p.c})">${p.c}</span>${esc(p.name)}</div>`;
+    if(!ks.length) h += `<div class="none">本月沒有排巡邏</div>`;
+    else h += `<div class="pm-row"><b>白天（二班／三班）</b>${slotsOf(ks,"二班／三班")}</div>
+               <div class="pm-row"><b>夜間（一班）</b>${slotsOf(ks,"一班")}</div>`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  // 2. 全年巡邏總表
+  for(const p of people){
+    h += `<div class="card"><h2>全年巡邏總表　<span class="chip" style="background:var(--${p.c})">${p.c}</span>${esc(p.name)}</h2>
+      <div class="meta">每個月他負責的巡邏時間；「—」表示該時段沒排。</div>
+      <div class="scroll"><table class="yr"><thead><tr><th>月份</th><th>白天（二班／三班）</th><th>夜間（一班）</th></tr></thead><tbody>`;
+    p.months.forEach((ks,i)=>{
+      h += `<tr class="${i===nowMonth?"cur":""}"><th>${MONTHS[i]}${i===nowMonth?"<small>本月</small>":""}</th><td>${slotsOf(ks,"二班／三班")}</td><td>${slotsOf(ks,"一班")}</td></tr>`;
+    });
+    h += `</tbody></table></div></div>`;
+  }
+  return h;
 }
 function render(){
   if(!DATA) return;

@@ -57,6 +57,21 @@ table.ov{min-width:520px}
 .list{width:100%;min-width:0}
 .list td,.list th{text-align:left;padding:6px 10px}
 .empty-state{color:var(--muted);padding:20px;text-align:center}
+h3.area{font-size:15px;margin:14px 0 6px;display:flex;align-items:center;gap:6px}
+h3.area:first-of-type{margin-top:4px}
+table.work{min-width:680px;table-layout:fixed}
+.work thead th.rowh{width:110px}
+.work th.who{background:var(--head);font-size:14px}
+.work th.who small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.work td{text-align:left;vertical-align:top;font-size:13.5px;padding:6px 8px}
+.work ul,.list ul{margin:0;padding-left:18px}
+.work li,.list li{margin:1px 0}
+.work .hitc{background:var(--hit)}
+.work th.hitc{color:var(--hit-ink)}
+.note{color:var(--muted);font-size:13px;margin:6px 2px 0}
+.nodata{color:var(--muted);font-size:13px;padding:6px 2px}
+.list td{vertical-align:top}
+.list tbody th{width:1%;white-space:nowrap;text-align:left;background:var(--head);font-weight:600;font-size:13px;vertical-align:top;padding:6px 10px}
 @media (max-width:640px){
   .bar h1{width:100%}
   .search{flex:1;min-width:0}
@@ -116,6 +131,8 @@ const store = {
 };
 const nowMonth = new Date().getMonth();
 let DATA = null;
+let WORK = {shifts:["一班（大夜）","二班（早班）","三班（中班）"], classes:{}};
+const AREAS = ["爐區","塔槽"];
 let tab = store.get("tab") || "overview";
 let ovMonth = nowMonth;
 let query = "";
@@ -138,6 +155,10 @@ async function loadData(){
     const d = await r.json();
     DATA = {updatedAt:d.updatedAt||"", classes:{}};
     for(const c of CLASSES) DATA.classes[c] = normClass((d.classes||{})[c]);
+    try{
+      const w = await fetch("data/work.json?t="+Date.now(), {cache:"no-store"});
+      if(w.ok) WORK = await w.json();
+    }catch{}
     return true;
   }catch(e){
     $("#main").innerHTML = `<div class="card empty-state">讀不到班表資料（${esc(e.message)}），請稍後重新整理。</div>`;
@@ -153,14 +174,19 @@ function rowHead(cls,key){
   if(row.label) return esc(row.label);
   return esc(timeOf(cls,key)).replace(" / ","<br>");
 }
+// 名字比對：打部分名字也找得到；打全名（盧秉中）也能對到只寫名字的班表（秉中）
+function nameHit(n){
+  if(!query || !n) return false;
+  return n.includes(query) || (query.length > 2 && n.length >= 2 && query.endsWith(n));
+}
 function matches(cell){
   if(!query || !cell) return false;
-  return cell.split(/[、,，\s]+/).some(n => n && n.includes(query));
+  return cell.split(/[、,，\s]+/).some(nameHit);
 }
 
 /* ---------- 畫面 ---------- */
 function renderTabs(){
-  const items = [["overview","本月總覽"], ...CLASSES.map(c=>[c, c+"班"]), ["all","四班全部"], ["person","查名字"]];
+  const items = [["overview","本月總覽"], ...CLASSES.map(c=>[c, c+"班"]), ["all","四班全部"], ["work","工作分配"], ["person","查名字"]];
   $("#tabs").innerHTML = items.map(([k,t])=>`<button data-tab="${k}" class="${tab===k?"on":""}">${t}</button>`).join("");
   $("#tabs").querySelectorAll("button").forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; store.set("tab",tab); render(); });
 }
@@ -181,6 +207,36 @@ function classCard(cls){
   }
   return h + `</tbody></table></div></div>`;
 }
+function taskList(arr){
+  return arr && arr.length ? `<ul>${arr.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>` : "";
+}
+function workCard(cls){
+  const w = (WORK.classes||{})[cls] || {};
+  let h = `<div class="card"><h2><span class="chip" style="background:var(--${cls})">${cls}</span>裂解工場 ${cls}班例行工作分配</h2>
+    <div class="meta">${WORK.updatedAt ? "更新：" + esc(WORK.updatedAt) : ""}</div>`;
+  for(const area of AREAS){
+    const a = w[area] || {people:[], note:""};
+    h += `<h3 class="area">${area}</h3>`;
+    if(!a.people || !a.people.length){ h += `<div class="nodata">尚無資料</div>`; continue; }
+    const hc = a.people.map(p => nameHit(p.name) ? "hitc" : "");
+    const row = (label, f) => `<tr><th class="rowh">${label}</th>${a.people.map((p,i)=>`<td class="${hc[i]}">${f(p)}</td>`).join("")}</tr>`;
+    h += `<div class="scroll"><table class="work"><thead><tr><th class="rowh">人員</th>${a.people.map((p,i)=>`<th class="who ${hc[i]}">${esc(p.name)}</th>`).join("")}</tr></thead><tbody>`;
+    h += row("夜班", p => esc(p.night || ""));
+    WORK.shifts.forEach((s,si) => { h += row(esc(s), p => taskList((p.tasks||[])[si])); });
+    h += row("支援", p => esc(p.support || ""));
+    h += `</tbody></table></div>`;
+    if(a.note) h += `<p class="note">備註：${esc(a.note)}</p>`;
+  }
+  return h + `</div>`;
+}
+function personWork(){
+  const hits = [];
+  for(const c of CLASSES) for(const area of AREAS){
+    const a = ((WORK.classes||{})[c] || {})[area];
+    if(a && a.people) for(const p of a.people) if(nameHit(p.name)) hits.push({c, area, p, note:a.note});
+  }
+  return hits;
+}
 function overviewCard(){
   let h = `<div class="card"><h2>${MONTHS[ovMonth]}　四班總覽</h2>
     <div class="meta">切換月份看當月 A／B／C／D 班誰巡邏。</div>
@@ -197,7 +253,19 @@ function overviewCard(){
   return h + `</tbody></table></div></div>`;
 }
 function personCard(){
-  if(!query) return `<div class="card"><h2>查名字</h2><div class="empty-state">在上方「找人」輸入名字（全名或部分都可以），這裡會列出他一整年的巡邏時段。</div></div>`;
+  if(!query) return `<div class="card"><h2>查名字</h2><div class="empty-state">在上方「找人」輸入名字（全名或部分都可以），這裡會列出他的工作分配和一整年的巡邏時段。</div></div>`;
+  let w = "";
+  for(const x of personWork()){
+    w += `<div class="card"><h2><span class="chip" style="background:var(--${x.c})">${x.c}</span>${esc(x.p.name)}　${x.area}工作${x.p.night ? `<span class="meta" style="margin:0">（${esc(x.p.night)}）</span>` : ""}</h2>
+      <div class="scroll"><table class="list"><tbody>
+      ${WORK.shifts.map((s,si)=>`<tr><th style="white-space:nowrap">${esc(s)}</th><td>${taskList((x.p.tasks||[])[si]) || "—"}</td></tr>`).join("")}
+      ${x.p.support ? `<tr><th>支援</th><td>${esc(x.p.support)}</td></tr>` : ""}
+      </tbody></table></div>${x.note ? `<p class="note">備註：${esc(x.note)}</p>` : ""}</div>`;
+  }
+  if(!w) w = `<div class="card"><h2>「${esc(query)}」的工作分配</h2><div class="empty-state">沒有工作分配資料。</div></div>`;
+  return w + personPatrol();
+}
+function personPatrol(){
   const hits = [];
   for(const c of CLASSES) for(const row of ROWS){
     DATA.classes[c].rows[row.key].m.forEach((v,i)=>{ if(matches(v)) hits.push({c,i,row,v}); });
@@ -219,8 +287,9 @@ function render(){
   let h = "";
   if(tab==="overview") h = overviewCard();
   else if(tab==="all") h = CLASSES.map(classCard).join("");
+  else if(tab==="work") h = CLASSES.map(workCard).join("");
   else if(tab==="person") h = personCard();
-  else if(CLASSES.includes(tab)) h = classCard(tab);
+  else if(CLASSES.includes(tab)) h = classCard(tab) + workCard(tab);
   else { tab="overview"; h = overviewCard(); }
   $("#main").innerHTML = h;
   const ms = $("#ms");
@@ -231,7 +300,8 @@ function render(){
   }
 }
 
-$("#q").oninput = e => { query = e.target.value.trim(); render(); };
+// 輸入名字就直接跳到「查名字」，同時列出工作分配與巡邏時段；切到其他分頁時名字仍會標紅
+$("#q").oninput = e => { query = e.target.value.trim(); if(query && tab!=="person"){ tab="person"; store.set("tab",tab); } render(); };
 $("#qClear").onclick = () => { $("#q").value=""; query=""; render(); };
 
 if(await loadData()) render();

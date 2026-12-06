@@ -139,6 +139,8 @@ const SECNAME = {}; { let s=""; for(const r of ROWS){ if(r.sec) s=r.sec; SECNAME
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// 一格多人時一人一行，避免名字從中間斷開
+const names = v => String(v ?? "").split(/[、,，]+/).map(esc).join("<br>");
 const store = {
   get(k){ try{ return localStorage.getItem(k) || ""; }catch{ return ""; } },
   set(k,v){ try{ localStorage.setItem(k,v); }catch{} }
@@ -216,7 +218,7 @@ function classCard(cls){
     const r = c.rows[row.key];
     h += `<tr><th class="rowh">${rowHead(cls,row.key)}</th>` + r.m.map((v,i)=>{
       const cl = [i===nowMonth?"now":"", matches(v)?"hit":""].join(" ");
-      return `<td class="${cl}">${esc(v)}</td>`;
+      return `<td class="${cl}">${names(v)}</td>`;
     }).join("") + `</tr>`;
   }
   return h + `</tbody></table></div></div>`;
@@ -261,7 +263,7 @@ function overviewCard(){
     const head = row.label ? esc(row.label) : esc(row.def).replace(" / ","<br>");
     h += `<tr><th class="rowh">${head}</th>` + CLASSES.map(c=>{
       const v = DATA.classes[c].rows[row.key].m[ovMonth];
-      return `<td class="${matches(v)?"hit":""}">${esc(v)}</td>`;
+      return `<td class="${matches(v)?"hit":""}">${names(v)}</td>`;
     }).join("") + `</tr>`;
   }
   return h + `</tbody></table></div></div>`;
